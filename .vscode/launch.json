@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:AssetKit}",
+            "name": "Debug xactool",
+            "target": "xactool",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug xactool"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:AssetKit}",
+            "name": "Release xactool",
+            "target": "xactool",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release xactool"
+        }
+    ]
+}

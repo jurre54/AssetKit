@@ -1,5 +1,6 @@
 import Foundation
 import PNG
+import CCgBI
 
 /// In-memory adapter for swift-png's `PNG.BytestreamSource`. Lets us decode
 /// PNG bytes that come from a `Data` buffer (e.g. fresh output from an SVG
@@ -68,6 +69,10 @@ enum PNGSource {
     /// rasterised fanout, which feeds PNG bytes returned by the SVG rasteriser
     /// straight through this path.
     static func decodeBGRA(_ bytes: Data) throws -> (UInt32, UInt32, [UInt8]) {
+        if bytes.range(of: Data("CgBI".utf8)) != nil,
+           let decoded = decodeCgBI(bytes) {
+            return decoded
+        }
         var blob = MemoryBytestream(bytes: [UInt8](bytes))
         let image = try PNG.Image.decompress(stream: &blob)
         let rgba: [PNG.RGBA<UInt8>] = image.unpack(as: PNG.RGBA<UInt8>.self)
@@ -87,5 +92,26 @@ enum PNGSource {
             out[base + 3] = px.a
         }
         return (width, height, out)
+    }
+
+    private static func decodeCgBI(_ data: Data) -> (UInt32, UInt32, [UInt8])? {
+        var pixels: UnsafeMutablePointer<UInt8>?
+        var width: UInt32 = 0
+        var height: UInt32 = 0
+        let ok = data.withUnsafeBytes { raw in
+            cgbi_decode(raw.bindMemory(to: UInt8.self).baseAddress, raw.count, &pixels, &width, &height)
+        }
+        guard ok == 1, let pixels else { return nil }
+        defer { cgbi_free(pixels) }
+        let count = Int(width) * Int(height) * 4
+        var bgra = [UInt8](repeating: 0, count: count)
+        for i in stride(from: 0, to: count, by: 4) {
+            let r = UInt16(pixels[i]), g = UInt16(pixels[i + 1]), b = UInt16(pixels[i + 2]), a = UInt16(pixels[i + 3])
+            bgra[i] = UInt8((b * a + 127) / 255)
+            bgra[i + 1] = UInt8((g * a + 127) / 255)
+            bgra[i + 2] = UInt8((r * a + 127) / 255)
+            bgra[i + 3] = UInt8(a)
+        }
+        return (width, height, bgra)
     }
 }

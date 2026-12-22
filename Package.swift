@@ -30,12 +30,19 @@ let package = Package(
             publicHeadersPath: "include"
         ),
         .target(
+            name: "CCgBI",
+            path: "Sources/CCgBI",
+            publicHeadersPath: "include",
+            linkerSettings: [.linkedLibrary("z")]
+        ),
+        .target(
             name: "AssetKit",
             dependencies: [
                 .product(name: "PNG", package: "swift-png"),
                 .product(name: "Subprocess", package: "swift-subprocess"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 "CLZFSE",
+                "CCgBI",
             ]
         ),
         .executableTarget(
